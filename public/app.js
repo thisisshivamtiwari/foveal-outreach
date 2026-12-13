@@ -48,6 +48,11 @@ async function loadLeads() {
     <div><div class="name">${esc(l.hotel)}</div><div class="city">${esc(l.city)}${l.verdict ? ' · ' + l.verdict : ''}</div></div>
     <span class="st ${l.status}">${STATUS[l.status] || l.status}</span></li>`).join('') || '<li class="city">No hotels yet.</li>';
   $$('#leads li[data-id]').forEach((li) => li.onclick = () => openLead(li.dataset.id));
+  const fresh = leads.filter((l) => l.status === 'new').length;
+  const busy = leads.filter((l) => ['queued', 'researching'].includes(l.status)).length;
+  $('#bulk').innerHTML = (fresh ? `<button id="research-5">Research next 5</button><button id="research-all">Research all ${fresh}</button>` : '') + (busy ? `<span class="hint" style="margin:0">${busy} in the queue (about 3–5 min each)</span>` : '');
+  if ($('#research-5')) $('#research-5').onclick = () => researchNew(5);
+  if ($('#research-all')) $('#research-all').onclick = () => { if (confirm(`Research all ${fresh} hotels? Each takes about 3–5 minutes, so this runs for a while. Keep the laptop on and the black window open.`)) researchNew(0); };
   return leads;
 }
 
@@ -61,6 +66,70 @@ $('#new-hotel').onsubmit = async (ev) => {
     await loadLeads();
     openLead(l.id);
   } catch (e) { toast(e.message); }
+};
+
+async function researchNew(limit) {
+  const r = await api('/api/research-new', { method: 'POST', body: { limit } });
+  toast(`${r.queued} hotels added to the queue. The browser window will start working.`);
+  await loadLeads();
+}
+
+// ---------- Excel import ----------
+const FIELDS = [
+  ['hotel', 'Hotel name', true], ['city', 'City', true], ['phone', 'Phone / WhatsApp'], ['owner', 'Owner / GM name'],
+  ['website', 'Website'], ['instagram', 'Instagram'], ['called', 'Did they pick up? (call status)'], ['notes', 'Notes / remarks'],
+];
+async function uploadSheet(file, sheet) {
+  const q = new URLSearchParams({ name: file.name }); if (sheet) q.set('sheet', sheet);
+  const r = await fetch('/api/import/preview?' + q, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Could not read the file');
+  return j;
+}
+function renderImport(p, file) {
+  current = null; clearInterval(poll);
+  const opt = (sel) => `<option value="">— not in my sheet —</option>` + p.headers.map((h) => `<option ${sel === h ? 'selected' : ''}>${esc(h)}</option>`).join('');
+  const d = $('#detail');
+  d.innerHTML = `<div class="card">
+    <h1>Import ${esc(p.name)}</h1>
+    <p>${p.total} rows found${p.sheets.length > 1 ? ` in sheet <select id="imp-sheet" style="display:inline-block;width:auto">${p.sheets.map((s) => `<option ${s === p.sheet ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>` : ''}. Check that each box points to the right column of your sheet. The robot guessed them; fix any that are wrong.</p>
+    <div class="map">${FIELDS.map(([k, label, req]) => `<label>${label}${req ? ' *' : ''}<select data-f="${k}">${opt(p.map[k])}</select></label>`).join('')}</div>
+    <label id="city-all-wrap" style="display:${p.map.city ? 'none' : 'block'}">No city column? Type one city for all rows<input id="city-all" placeholder="e.g. Jaipur"></label>
+    <h3>First rows, as the robot will read them</h3>
+    <div class="sample"><table id="imp-sample"></table></div>
+    <h3>Then</h3>
+    <label><input type="radio" name="imp-go" value="add" checked style="display:inline;width:auto"> Just add them to my list (I'll press Research when I want)</label>
+    <label><input type="radio" name="imp-go" value="5" style="display:inline;width:auto"> Add them and research the first 5 now</label>
+    <label><input type="radio" name="imp-go" value="all" style="display:inline;width:auto"> Add them and research all of them (about 3–5 minutes each)</label>
+    <div class="row"><button class="primary" id="imp-go">Add hotels</button><button id="imp-cancel">Cancel</button></div>
+    <p class="hint">Hotels already in your list (same name and city, or same phone number) are skipped, so importing the same sheet twice is safe.</p>
+  </div>`;
+  const getMap = () => Object.fromEntries($$('[data-f]').map((s) => [s.dataset.f, s.value || null]));
+  const sample = () => {
+    const m = getMap();
+    $('#city-all-wrap').style.display = m.city ? 'none' : 'block';
+    $('#imp-sample').innerHTML = `<tr>${FIELDS.filter(([k]) => m[k]).map(([, l]) => `<th>${l}</th>`).join('')}</tr>` +
+      p.sample.map((r) => `<tr>${FIELDS.filter(([k]) => m[k]).map(([k]) => `<td>${esc(r[m[k]])}</td>`).join('')}</tr>`).join('');
+  };
+  $$('[data-f]').forEach((s) => s.onchange = sample); sample();
+  if ($('#imp-sheet')) $('#imp-sheet').onchange = async (e) => { try { renderImport(await uploadSheet(file, e.target.value), file); } catch (err) { toast(err.message); } };
+  $('#imp-cancel').onclick = () => { d.innerHTML = ''; };
+  $('#imp-go').onclick = async (ev) => {
+    const go = $('input[name=imp-go]:checked').value;
+    ev.target.disabled = true;
+    try {
+      const r = await api('/api/import', { method: 'POST', body: { token: p.token, map: getMap(), defaultCity: ($('#city-all') || {}).value || '', research: go !== 'add', limit: go === '5' ? 5 : 0 } });
+      d.innerHTML = `<div class="card"><h1>${r.added} hotels added</h1>
+        <p>${r.skippedDup ? `${r.skippedDup} were already in your list and were skipped. ` : ''}${r.skippedEmpty ? `${r.skippedEmpty} rows had no hotel name or city and were skipped. ` : ''}${r.queued ? `${r.queued} are being researched now. Watch the browser window.` : 'Press "Research next 5" above the list when you are ready.'}</p>
+        <p class="hint">When you're done for the day, press "Download results as Excel" to get your sheet back with the research, the message and the status for every hotel.</p></div>`;
+      loadLeads();
+    } catch (e) { toast(e.message, 6000); ev.target.disabled = false; }
+  };
+}
+$('#sheet-file').onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try { renderImport(await uploadSheet(file), file); } catch (err) { toast(err.message, 6000); }
 };
 
 async function openLead(id) {
@@ -84,7 +153,16 @@ const unk = '<span class="unknown">not found</span>';
 
 function renderLead(l) {
   const d = $('#detail');
-  if (['queued', 'researching', 'new'].includes(l.status)) {
+  if (l.status === 'new') {
+    d.innerHTML = `<div class="card"><div class="head"><div><h1>${esc(l.hotel)}</h1><div class="city">${esc(l.city)}</div></div><span class="st new">${STATUS.new}</span></div>
+      <div class="grid2">${[['Phone', l.phone], ['Website', l.website], ['Instagram', l.instagram], ['Call', l.called === 'talked' ? 'Talked' : 'No answer']].map(([k, v]) => `<div class="kv"><b>${k}</b>${v ? esc(v) : unk}</div>`).join('')}</div>
+      ${l.notes ? `<p class="hint">${esc(l.notes)}</p>` : ''}${l.sheet ? `<p class="hint">From ${esc(l.sheet.file)}, row ${l.sheet.row}</p>` : ''}
+      <div class="row" style="margin-top:.8rem"><button class="primary" id="go">Research this hotel</button><button id="del">Delete</button></div></div>`;
+    $('#go').onclick = () => api(`/api/leads/${l.id}/research`, { method: 'POST' }).then(() => openLead(l.id));
+    $('#del').onclick = () => delLead(l.id);
+    return;
+  }
+  if (['queued', 'researching'].includes(l.status)) {
     d.innerHTML = `<div class="card"><div class="head"><div><h1>${esc(l.hotel)}</h1><div class="city">${esc(l.city)}</div></div><span class="st ${l.status}">${STATUS[l.status]}</span></div>
       <p class="hint">The robot is working. A browser window is opening Google, the website and Instagram — please don't close it. If Google or Instagram asks you to prove you're human or to log in, do it in that window.</p>
       <pre id="log" class="log">${esc((l.log || []).join('\n'))}</pre></div>`;

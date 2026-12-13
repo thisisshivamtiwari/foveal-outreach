@@ -9,6 +9,7 @@ import { ask, detectEngines, extractJson } from './lib/agent.js';
 import * as B from './lib/browser.js';
 import { moneyMath, ruleVerdict } from './lib/money.js';
 import { checkMessage, toWhatsAppNumber } from './lib/message.js';
+import { readSheet, detectColumns, toCalled, writeSheet } from './lib/sheet.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.join(ROOT, 'data');
@@ -326,6 +327,82 @@ app.post('/api/leads/:id/send', async (req, res) => {
     if (r.ok) update(l.id, { status: 'sent', sentAt: new Date().toISOString(), sentStyle: l.style, sentTo: number, imageSent: r.imageSent });
     res.json(r);
   } catch (e) { res.status(500).json({ ok: false, note: 'Sending failed: ' + e.message.split('\n')[0] }); }
+});
+
+// ---------- Excel / CSV import & export ----------
+const imports = new Map(); // token → parsed sheet (kept 1 hour)
+const keyOf = (hotel, city) => `${norm(hotel)}|${norm(city)}`;
+const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const digits = (x) => String(x || '').replace(/\D/g, '').slice(-10);
+
+app.post('/api/import/preview', express.raw({ type: () => true, limit: '20mb' }), async (req, res) => {
+  try {
+    const name = String(req.query.name || 'sheet.xlsx');
+    const parsed = await readSheet(req.body, name, req.query.sheet || null);
+    const token = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    imports.set(token, { name, ...parsed, at: Date.now() });
+    for (const [k, v] of imports) if (Date.now() - v.at > 3600e3) imports.delete(k);
+    res.json({ token, name, sheets: parsed.sheets, sheet: parsed.sheet, headers: parsed.headers, map: detectColumns(parsed.headers), total: parsed.rows.length, sample: parsed.rows.slice(0, 5) });
+  } catch (e) {
+    res.status(400).json({ error: 'Could not read this file: ' + e.message + ' Save it as .xlsx or .csv and try again.' });
+  }
+});
+
+app.post('/api/import', (req, res) => {
+  const { token, map = {}, defaultCity = '', research = false, limit = 0 } = req.body || {};
+  const imp = imports.get(token);
+  if (!imp) return res.status(400).json({ error: 'Upload the file again (the preview expired).' });
+  if (!map.hotel) return res.status(400).json({ error: 'Choose which column has the hotel name.' });
+  if (!map.city && !defaultCity.trim()) return res.status(400).json({ error: 'Choose the city column, or type one city for all rows.' });
+  const existing = store.all();
+  const seen = new Set(existing.map((l) => keyOf(l.hotel, l.city)));
+  const seenPhone = new Set(existing.map((l) => digits(l.phone)).filter((d) => d.length === 10));
+  let added = 0, skippedDup = 0, skippedEmpty = 0;
+  const fresh = [];
+  for (const r of imp.rows) {
+    const hotel = (r[map.hotel] || '').trim();
+    const city = ((map.city && r[map.city]) || defaultCity || '').trim();
+    if (!hotel || !city) { skippedEmpty++; continue; }
+    const phone = map.phone ? (r[map.phone] || '').trim() : '';
+    if (seen.has(keyOf(hotel, city)) || (digits(phone).length === 10 && seenPhone.has(digits(phone)))) { skippedDup++; continue; }
+    const owner = map.owner ? (r[map.owner] || '').trim() : '';
+    const notes = [owner && `Owner/GM name from Harshita's sheet: ${owner}`, map.notes && r[map.notes] && `Notes from sheet: ${r[map.notes]}`].filter(Boolean).join('\n');
+    const data = Object.fromEntries(imp.headers.map((h) => [h, r[h] ?? '']));
+    const lead = ({
+      id: newId(), hotel, city, phone,
+      website: map.website ? (r[map.website] || '').trim() : '',
+      instagram: map.instagram ? (r[map.instagram] || '').trim() : '',
+      notes, called: map.called ? toCalled(r[map.called]) : 'no_answer',
+      style: store.settings().defaultStyle, status: 'new', createdAt: new Date().toISOString(), log: [],
+      sheet: { file: imp.name, sheet: imp.sheet, row: r._row, headers: imp.headers, data, map },
+    });
+    seen.add(keyOf(hotel, city)); if (digits(phone).length === 10) seenPhone.add(digits(phone));
+    fresh.push(lead); added++;
+  }
+  store.addMany(fresh);
+  const ids = fresh.map((l) => l.id);
+  const n = research ? (Number(limit) > 0 ? Math.min(Number(limit), ids.length) : ids.length) : 0;
+  ids.slice(0, n).forEach((id) => enqueue(id));
+  res.json({ added, skippedDup, skippedEmpty, queued: n });
+});
+
+app.post('/api/research-new', (req, res) => {
+  const limit = Number(req.body?.limit) || 0;
+  let list = store.all().filter((l) => l.status === 'new');
+  if (limit > 0) list = list.slice(0, limit);
+  list.forEach((l) => enqueue(l.id));
+  res.json({ queued: list.length });
+});
+
+app.get('/api/export.xlsx', async (req, res) => {
+  try {
+    const leads = store.all().slice().sort((a, b) => (a.sheet?.row ?? 1e9) - (b.sheet?.row ?? 1e9) || String(a.createdAt).localeCompare(String(b.createdAt)));
+    const buf = await writeSheet(leads);
+    const day = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="foveal-hotels-${day}.xlsx"`);
+    res.end(buf);
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 app.get('/api/playbook', (req, res) => res.json({ checks: readText('playbook/checks.md'), learnings: readText('playbook/learnings.md'), template: readText('playbook/message-template.md') }));

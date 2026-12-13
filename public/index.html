@@ -26,6 +26,12 @@
   <!-- HOTELS -->
   <section id="tab-hotels" class="tabpane on">
     <aside class="side">
+      <div class="card">
+        <h2>Your Excel sheet</h2>
+        <p class="hint" style="margin-top:0">Add all your hotels at once. Works with .xlsx and .csv. From Google Sheets: File → Download → Microsoft Excel (.xlsx).</p>
+        <label class="file">Choose Excel file<input type="file" id="sheet-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label>
+        <a class="btn" id="export" href="/api/export.xlsx">Download results as Excel</a>
+      </div>
       <form id="new-hotel" class="card">
         <h2>New hotel</h2>
         <label>Hotel name<input name="hotel" required placeholder="Hotel K P Palace"></label>
@@ -48,6 +54,7 @@
       </form>
       <div class="card">
         <h2>Hotels <small id="count"></small></h2>
+        <div id="bulk" class="row" style="margin-bottom:.5rem"></div>
         <ul id="leads" class="leads"></ul>
       </div>
     </aside>

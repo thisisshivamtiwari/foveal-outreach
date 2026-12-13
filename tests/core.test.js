@@ -71,3 +71,46 @@ test('schema is valid JSON with strict objects', () => {
   };
   walk(s);
 });
+
+import { detectColumns, toCalled, readSheet, writeSheet } from '../lib/sheet.js';
+import ExcelJS from 'exceljs';
+
+test('sheet: recognises her column names', () => {
+  const m = detectColumns(['S.No', 'Hotel / Resort Name', 'Location', 'Owner Name', 'Contact No.', 'Insta', 'Call Status', 'Remarks']);
+  assert.equal(m.hotel, 'Hotel / Resort Name');
+  assert.equal(m.city, 'Location');
+  assert.equal(m.owner, 'Owner Name');
+  assert.equal(m.phone, 'Contact No.');
+  assert.equal(m.instagram, 'Insta');
+  assert.equal(m.called, 'Call Status');
+  assert.equal(m.notes, 'Remarks');
+});
+
+test('sheet: call status words', () => {
+  for (const v of ['Yes', 'talked', 'Connected', 'baat hui', 'call back tomorrow']) assert.equal(toCalled(v), 'talked', v);
+  for (const v of ['', 'No answer', 'not picked', 'busy', 'switched off', 'nahi uthaya', 'not connected']) assert.equal(toCalled(v), 'no_answer', v);
+});
+
+test('sheet: reads CSV and xlsx, writes results back', async () => {
+  const csv = await readSheet(Buffer.from('Hotel Name,City,Phone\n"K P Palace, Main Rd",Varanasi,9876543210\n,,\nLotus Villa,Chennai,\n'), 'h.csv');
+  assert.deepEqual(csv.headers, ['Hotel Name', 'City', 'Phone']);
+  assert.equal(csv.rows.length, 2);
+  assert.equal(csv.rows[0]['Hotel Name'], 'K P Palace, Main Rd');
+
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Leads');
+  ws.addRow(['My hotel list']);           // a title row above the headers
+  ws.addRow(['Property', 'City', 'Mobile']);
+  ws.addRow(['Hotel Sunrise', 'Jaipur', 9812345678]);
+  const x = await readSheet(Buffer.from(await wb.xlsx.writeBuffer()), 'h.xlsx');
+  assert.deepEqual(x.headers, ['Property', 'City', 'Mobile']);
+  assert.equal(x.rows[0].Mobile, '9812345678');
+
+  const out = await writeSheet([{ hotel: 'Hotel Sunrise', city: 'Jaipur', status: 'sent', message: 'Hi', sheet: { headers: x.headers, data: x.rows[0] }, math: { ok: true, rate: 3000, lossPerNight: 3000, monthlyLeak: 90000 } }]);
+  const back = new ExcelJS.Workbook(); await back.xlsx.load(out);
+  const r = back.worksheets[0];
+  assert.equal(r.getRow(1).getCell(1).value, 'Property');
+  assert.equal(r.getRow(2).getCell(1).value, 'Hotel Sunrise');
+  const heads = r.getRow(1).values;
+  assert.ok(heads.includes('Status') && heads.includes('WhatsApp message') && heads.includes('Monthly leak (₹)'));
+});

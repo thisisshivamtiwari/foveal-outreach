@@ -7,7 +7,8 @@ A small app on your own computer that does the hotel homework for you:
 3. The AI (your **Codex** or **Claude** subscription — no API keys) does **live web research** and finds only **real, verified** problems that cost the hotel bookings.
 4. The app works out the **money maths** (₹ lost every night to booking apps) and writes the **WhatsApp message** using your template.
 5. You read it, change anything you want, and press **Send on WhatsApp**. It sends the best screenshot first, then the message, from **your own WhatsApp**.
-6. Every evening you can **teach it** what you learned that day ("Teach the robot" tab). From then on it checks that for every hotel.
+6. Got a list? **Upload your Excel sheet** and it adds every hotel at once, and gives you an Excel back with the results.
+7. Every evening you can **teach it** what you learned that day ("Teach the robot" tab). From then on it checks that for every hotel.
 
 ---
 
@@ -45,6 +46,15 @@ You need: a laptop (Mac or Windows), internet, and Codex signed in.
    - **WhatsApp message:** edit it directly, or type a change ("shorter", "mention the lawn") and press **Rewrite**.
 4. Check the **WhatsApp number** is a mobile number, then **Send on WhatsApp**.
 5. Later, press what happened: **Replied / Call booked / No reply / Not a fit / Client!** The app learns which messages get replies.
+
+### Use your Excel sheet
+1. **Hotels tab → Choose Excel file.** Pick your sheet (.xlsx or .csv). Using Google Sheets? First do **File → Download → Microsoft Excel (.xlsx)**.
+2. The robot reads your column names (any order, e.g. "Hotel Name", "Location", "Contact No.", "Owner Name", "Call Status", "Remarks") and shows which column it will use for what. Fix any box that's wrong. If your sheet has no city column, type one city for all rows.
+3. Choose **Just add**, **research the first 5**, or **research all**. Each hotel takes about 3–5 minutes, one after another. Keep the laptop on and the black window open.
+4. Hotels already in your list are skipped, so you can import the same sheet again after adding new rows.
+5. At the end of the day press **Download results as Excel**. You get your own columns back, plus: status, fit, owner/GM, WhatsApp number, website, Instagram, rooms, ₹ maths, the top 3 leaks, the WhatsApp message and when it was sent.
+
+Sending is still one hotel at a time: open a hotel, read the message, press Send.
 
 ### Teach the robot
 Go to **Teach the robot**, write what you learned — Hindi, Hinglish or English is fine — and press **Add this lesson**. Example:

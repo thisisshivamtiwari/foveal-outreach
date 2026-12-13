@@ -72,6 +72,14 @@ th { color: var(--muted); font-weight: 500; font-size: .78rem; }
 .stat { background: #f1ede4; padding: .6rem .9rem; border-radius: 8px; } .stat b { display: block; font-size: 1.4rem; }
 .toast { position: fixed; bottom: 1.2rem; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: .7rem 1.1rem; border-radius: 10px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 90vw; }
 .toast.show { opacity: 1; }
+label.file { display: block; text-align: center; padding: .7rem; border: 1.5px dashed var(--ink); border-radius: 8px; color: var(--ink); cursor: pointer; font-size: .95rem; margin: .6rem 0; }
+label.file:hover { background: #f1ede4; }
+label.file input { display: none; }
+a.btn { display: block; text-align: center; padding: .5rem .9rem; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; font-size: .9rem; }
+a.btn:hover { border-color: var(--ink); }
+.map { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem 1.2rem; }
+.sample { overflow: auto; max-height: 260px; }
+.sample td, .sample th { white-space: nowrap; font-size: .8rem; }
 .big { width: 100%; padding: .8rem; font-size: 1.05rem; }
 @media (max-width: 900px) { .tabpane.on { flex-direction: column; } .side { width: 100%; position: static; max-height: none; } .grid2 { grid-template-columns: 1fr; } .top { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
