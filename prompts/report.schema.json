@@ -1,0 +1,107 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["card", "leaks", "strength", "verdict", "screenshot_pick", "message", "screenshot_tip", "unknowns"],
+  "properties": {
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hotel_name", "city", "kind", "decision_maker", "phones", "website", "instagram", "rooms", "rate_website", "rate_ota", "banquet", "google_rating"],
+      "properties": {
+        "hotel_name": { "type": "string" },
+        "city": { "type": "string" },
+        "kind": { "type": ["string", "null"], "description": "hotel, resort, villa, homestay, lodge" },
+        "decision_maker": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["name", "role", "source"],
+          "properties": { "name": { "type": "string" }, "role": { "type": "string" }, "source": { "type": "string" } }
+        },
+        "phones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["number", "type", "source"],
+            "properties": {
+              "number": { "type": "string" },
+              "type": { "type": "string", "enum": ["whatsapp", "mobile", "landline", "unknown"] },
+              "source": { "type": "string" }
+            }
+          }
+        },
+        "website": { "type": ["string", "null"] },
+        "instagram": { "type": ["string", "null"], "description": "handle without @, only if verified" },
+        "rooms": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["count", "source"],
+          "properties": { "count": { "type": "number" }, "source": { "type": "string" } }
+        },
+        "rate_website": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["amount", "source"],
+          "properties": { "amount": { "type": "number" }, "source": { "type": "string" } }
+        },
+        "rate_ota": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["site", "amount", "source"],
+            "properties": { "site": { "type": "string" }, "amount": { "type": "number" }, "source": { "type": "string" } }
+          }
+        },
+        "banquet": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["description", "source"],
+          "properties": { "description": { "type": "string" }, "source": { "type": "string" } }
+        },
+        "google_rating": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["stars", "reviews", "source"],
+          "properties": { "stars": { "type": "number" }, "reviews": { "type": ["number", "null"] }, "source": { "type": "string" } }
+        }
+      }
+    },
+    "leaks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["area", "finding", "cost", "source", "screenshot"],
+        "properties": {
+          "area": { "type": "string" },
+          "finding": { "type": "string" },
+          "cost": { "type": "string" },
+          "source": { "type": "string" },
+          "screenshot": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "strength": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["text", "source"],
+      "properties": { "text": { "type": "string" }, "source": { "type": "string" } }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "reason"],
+      "properties": { "level": { "type": "string", "enum": ["High", "Medium", "Low"] }, "reason": { "type": "string" } }
+    },
+    "screenshot_pick": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["file", "why"],
+      "properties": { "file": { "type": "string" }, "why": { "type": "string" } }
+    },
+    "message": { "type": "string" },
+    "screenshot_tip": { "type": "string" },
+    "unknowns": { "type": "array", "items": { "type": "string" } }
+  }
+}

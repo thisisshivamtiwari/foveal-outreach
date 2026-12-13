@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foveal Outreach Desk</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">F<span class="o">o</span>veal <b>Outreach Desk</b></div>
+  <nav>
+    <button data-tab="hotels" class="tab on">Hotels</button>
+    <button data-tab="teach" class="tab">Teach the robot</button>
+    <button data-tab="results" class="tab">What's working</button>
+    <button data-tab="setup" class="tab">Setup</button>
+  </nav>
+  <div class="pills">
+    <span id="pill-engine" class="pill">AI: …</span>
+    <span id="pill-wa" class="pill">WhatsApp: …</span>
+    <span id="pill-sent" class="pill">Sent today: 0</span>
+  </div>
+</header>
+
+<main>
+  <!-- HOTELS -->
+  <section id="tab-hotels" class="tabpane on">
+    <aside class="side">
+      <form id="new-hotel" class="card">
+        <h2>New hotel</h2>
+        <label>Hotel name<input name="hotel" required placeholder="Hotel K P Palace"></label>
+        <label>City<input name="city" required placeholder="Varanasi"></label>
+        <label>Phone (if you have it)<input name="phone" placeholder="98xxxxxxxx"></label>
+        <details>
+          <summary>More (optional)</summary>
+          <label>Website<input name="website" placeholder="https://…"></label>
+          <label>Instagram<input name="instagram" placeholder="@handle"></label>
+          <label>Notes for the robot<textarea name="notes" rows="2" placeholder="e.g. Sachin's reference; owner is Mr. X"></textarea></label>
+        </details>
+        <label>Did they pick up your call?
+          <select name="called"><option value="no_answer">No answer</option><option value="talked">Yes, we talked</option></select>
+        </label>
+        <label>Message style
+          <select name="style"><option value="money">Money (₹ lost every night)</option><option value="standard">Standard</option></select>
+        </label>
+        <button class="primary" type="submit">Research this hotel</button>
+        <p class="hint">Takes 5–10 minutes. A browser window will open and move by itself — don't close it.</p>
+      </form>
+      <div class="card">
+        <h2>Hotels <small id="count"></small></h2>
+        <ul id="leads" class="leads"></ul>
+      </div>
+    </aside>
+    <div id="detail" class="detail">
+      <div class="empty">
+        <h1>Start with a hotel name and city.</h1>
+        <p>The robot checks Google, their website, Instagram and the Meta Ad Library, takes screenshots, does live research, and writes the WhatsApp message. You check it, then send.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEACH -->
+  <section id="tab-teach" class="tabpane">
+    <div class="narrow">
+      <div class="card">
+        <h2>Teach the robot something new</h2>
+        <p>Write what you learned today, in Hindi, Hinglish or English. The robot turns it into a rule and uses it for every hotel from now on.</p>
+        <textarea id="learn-text" rows="5" placeholder="e.g. Aaj seekha: Instagram bio mein WhatsApp link we.me likha tha, wa.me nahi. Guest click karta hai to error aata hai. Lotus Villa Chennai mein yahi tha."></textarea>
+        <button id="learn-btn" class="primary">Add this lesson</button>
+        <p id="learn-out" class="hint"></p>
+      </div>
+      <div class="card">
+        <h2>Lessons the robot follows</h2>
+        <p class="hint">You can edit or delete lines here directly, then press Save.</p>
+        <textarea id="learnings" rows="18" class="mono"></textarea>
+        <button id="save-learnings">Save lessons</button>
+      </div>
+      <details class="card">
+        <summary><b>Base checklist (read only)</b></summary>
+        <pre id="checks" class="mono pre"></pre>
+      </details>
+      <details class="card">
+        <summary><b>Message template (read only)</b></summary>
+        <pre id="template" class="mono pre"></pre>
+      </details>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="tab-results" class="tabpane">
+    <div class="narrow">
+      <div class="card">
+        <h2>Results</h2>
+        <div id="stats" class="stats"></div>
+        <pre id="stats-summary" class="pre"></pre>
+        <p class="hint">After each hotel, mark what happened (Replied, Call booked, No reply). The robot reads these numbers and leans towards what gets replies.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETUP -->
+  <section id="tab-setup" class="tabpane">
+    <div class="narrow">
+      <div class="card">
+        <h2>1. Connect your WhatsApp</h2>
+        <p>Click the button. A browser window opens WhatsApp Web. On your phone: WhatsApp → Settings → Linked devices → Link a device → scan the QR code. You only do this once.</p>
+        <button data-open="whatsapp" class="primary">Connect WhatsApp</button>
+        <button id="wa-check">Check connection</button>
+        <p id="wa-out" class="hint"></p>
+      </div>
+      <div class="card">
+        <h2>2. Log in to Instagram (once)</h2>
+        <p>Instagram hides profiles from visitors who are not logged in. Log in with any Instagram account in the window that opens.</p>
+        <button data-open="instagram">Open Instagram login</button>
+      </div>
+      <div class="card">
+        <h2>Sign in to Google (once)</h2>
+        <p>Google asks "are you a robot?" less often when you are signed in. Sign in with your Google account in the window that opens.</p>
+        <button data-open="googlelogin">Open Google sign-in</button>
+      </div>
+      <div class="card">
+        <h2>3. AI engine</h2>
+        <p id="engine-out"></p>
+        <label>Use
+          <select id="engine-sel"><option value="auto">Automatic</option><option value="codex">Codex (ChatGPT)</option><option value="claude">Claude Code</option></select>
+        </label>
+        <button id="engine-refresh">Check again</button>
+      </div>
+      <div class="card">
+        <h2>4. Safety</h2>
+        <label>Most WhatsApp messages per day <input id="cap" type="number" min="1" max="60"></label>
+        <p class="hint">WhatsApp blocks numbers that send too many messages to strangers. Keep this at 30 or less, and always send one at a time after reading the message.</p>
+        <button id="save-cap">Save</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["website", "instagram", "city_confirmed", "sources"],
+  "properties": {
+    "website": { "type": ["string", "null"] },
+    "instagram": { "type": ["string", "null"] },
+    "city_confirmed": { "type": "boolean" },
+    "sources": { "type": "array", "items": { "type": "string" } }
+  }
+}
