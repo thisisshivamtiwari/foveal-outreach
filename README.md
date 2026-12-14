@@ -36,6 +36,11 @@ You need: a laptop (Mac or Windows), internet, and Codex signed in.
 - Or ask Codex: *"start the Foveal Outreach Desk"*.
 - Keep the black window open while you work. Close it when you're done.
 
+### Getting updates
+When Shivam says there's an update: close the black window, then ask Codex *"update the Foveal Outreach Desk (git pull) and start it again"*. Or in Terminal, in the project folder: `git pull`, then double-click `start.command` again.
+
+**Use your normal Chrome for the Foveal admin** (thefovealmedia.com/admin). The window this app opens is for WhatsApp and research.
+
 ### How to use it
 1. **Hotels tab** → type hotel name, city, phone (if you have it) → choose whether they picked up your call → **Research this hotel**.
 2. Wait 5–10 minutes. Don't close the browser window that moves by itself. If Google asks "are you a robot?" or Instagram asks you to log in, do it in that window — the robot waits for you.
@@ -77,6 +82,7 @@ The robot turns it into a rule and checks it for every hotel from then on. You c
 | "This number is not on WhatsApp" | It's a landline. Find the owner's mobile (Google Maps, Justdial, their Instagram) and type it in. |
 | Screenshot didn't attach | The message still went. Drag the screenshot (click it to open full size) into the WhatsApp chat yourself. |
 | Research failed | Press **Research again**. If it keeps failing, ask Codex: *"the Foveal Outreach Desk research failed, look at the log and fix it"*. |
+| Downloads missing in the app's window | Look in your **Downloads** folder (files are copied there). Older versions lost them: get the update. |
 | The app won't open | Ask Codex: *"start the Foveal Outreach Desk and tell me what's wrong"*. |
 
 ---
